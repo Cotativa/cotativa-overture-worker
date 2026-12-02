@@ -30,9 +30,9 @@ on:
         required: true
         type: string
       release:
-        description: "Release Overture"
+        description: "Release Overture (latest automatico; legado ignorado)"
         required: false
-        default: "2026-09-23.1"
+        default: "latest"
         type: string
 
 permissions:

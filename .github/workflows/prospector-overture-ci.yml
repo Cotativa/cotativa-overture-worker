@@ -1,0 +1,36 @@
+name: Prospector Overture — Release QA
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/prospector_overture.py'
+      - 'scripts/overture_release.py'
+      - 'tests/test_overture_release.py'
+      - '.github/workflows/prospector-overture.yml'
+      - '.github/workflows/prospector-overture-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/prospector_overture.py'
+      - 'scripts/overture_release.py'
+      - 'tests/test_overture_release.py'
+      - '.github/workflows/prospector-overture.yml'
+      - '.github/workflows/prospector-overture-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  release-unit-tests:
+    name: Resolve active release (offline regression)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python scripts
+        run: python -m compileall -q scripts/prospector_overture.py scripts/overture_release.py
+      - name: Run mocked STAC resolution tests
+        run: python -m unittest discover -s tests -p 'test_overture_release.py' -v
