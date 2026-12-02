@@ -3,6 +3,7 @@ import argparse, json, math, re, unicodedata
 from pathlib import Path
 
 import duckdb
+from overture_release import resolve_release
 
 def norm(value: str) -> str:
     value = (value or "").strip().lower()
@@ -97,7 +98,7 @@ def validate_input(segment: str, lat: float, lng: float, radius_km: float, relea
     if not (0 < radius_km <= 100):
         raise ValueError("Search radius out of range")
     # The release is interpolated into read_parquet's SQL path.
-    if not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}\.[0-9]+", release):
+    if release != "latest" and not re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}\.[0-9]+", release):
         raise ValueError("Invalid Overture release")
 
 
@@ -108,12 +109,14 @@ def main():
     ap.add_argument("--lat", type=float, required=True)
     ap.add_argument("--lng", type=float, required=True)
     ap.add_argument("--radius-km", type=float, required=True)
-    ap.add_argument("--release", default="2026-09-23.1")
+    ap.add_argument("--release", default="latest")
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
     validate_input(args.segment, args.lat, args.lng, args.radius_km, args.release)
     if len(args.search_terms_json) > 6000:
         raise ValueError("Search term list too large")
+    # Always prefer the live Overture STAC release, including legacy dispatches.
+    release = resolve_release(args.release)
 
     radius = max(2.0, min(30.0, args.radius_km))
     dlat = radius / 111.2
@@ -159,7 +162,7 @@ def main():
     if not name_rx and not cat_rx:
         params.append(sql_regex([args.segment]))
 
-    path = f"s3://overturemaps-us-west-2/release/{args.release}/theme=places/type=place/*"
+    path = f"s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/*"
     query = f"""
       SELECT
         id,
@@ -235,7 +238,7 @@ def main():
             "lat": lat,
             "lng": lng,
             "confidence": float(row.get("confidence") or 0),
-            "overture_release": args.release,
+            "overture_release": release,
         }
         company["score"] = score(company)
         key = (norm(name), norm(company["phone"]), norm(company["website"]))
@@ -247,7 +250,7 @@ def main():
     payload = {
         "ok": True,
         "source": "Overture Places",
-        "release": args.release,
+        "release": release,
         "segment": args.segment,
         "radius_km": radius,
         "center": {"lat": args.lat, "lng": args.lng},
@@ -257,7 +260,7 @@ def main():
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(json.dumps({"count": payload["count"], "release": args.release, "output": str(out)}))
+    print(json.dumps({"count": payload["count"], "release": release, "output": str(out)}))
 
 if __name__ == "__main__":
     main()
