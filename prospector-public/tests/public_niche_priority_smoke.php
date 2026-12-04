@@ -29,7 +29,7 @@ foreach($testCases as [$niche,$company,$expected]){
     $actual=adm_prospector_niche_relevance_assess($niche,$company);
     public_check($actual['status']===$expected,$niche.' relevance expected '.$expected.', got '.$actual['status']);
 }
-$hvac=['name'=>'Refrigeração Sem Aquecimento','category'=>'Aquecedor a Gás'];
+$hvac=['name'=>'Refrigeração Apenas Exemplo','category'=>'Aquecedor a Gás'];
 $hybrid=['name'=>'Clima e Aquecedores (Exemplo)','category'=>'Aquecedor a Gás',
     'tags'=>['services'=>'Instalação de aquecedores a gás e ar-condicionado']];
 $heater=['name'=>'Aquecedores Exemplo Ltda','category'=>'Aquecedor a Gás'];
