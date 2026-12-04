@@ -38,6 +38,10 @@ jobs:
         run: |
           php -l prospector-public/admin/app/prospector_niche_relevance.php
           php -l prospector-public/admin/app/prospector_agents/priority.php
+          php -l prospector-public/admin/app/prospector_agents/qualifier.php
           php -l prospector-public/tests/public_niche_priority_smoke.php
+          php -l prospector-public/tests/public_hunter_handoff_smoke.php
       - name: Run synthetic business logic and non-network safety checks
         run: php prospector-public/tests/public_niche_priority_smoke.php
+      - name: Run Hunter to Screening synthetic contract
+        run: php prospector-public/tests/public_hunter_handoff_smoke.php
